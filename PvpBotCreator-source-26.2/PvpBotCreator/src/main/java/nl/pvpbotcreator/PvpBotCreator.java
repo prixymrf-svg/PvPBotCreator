@@ -14,11 +14,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
@@ -30,11 +28,9 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
     private final Map<UUID, Draft> drafts = new HashMap<>();
     private final Map<UUID, NPC> active = new HashMap<>();
     private final Map<UUID, BukkitTask> aiTasks = new HashMap<>();
-    private NamespacedKey npcKey;
 
     @Override
     public void onEnable() {
-        npcKey = new NamespacedKey(this, "pvpbot_owner");
         getServer().getPluginManager().registerEvents(this, this);
         getLogger().info("PvP Bot Creator is gestart.");
     }
@@ -42,9 +38,11 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
     @Override
     public void onDisable() {
         for (BukkitTask task : aiTasks.values()) task.cancel();
+
         for (NPC npc : active.values()) {
             if (npc.isSpawned()) npc.destroy();
         }
+
         active.clear();
     }
 
@@ -89,45 +87,23 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
     }
 
     private void openSkinMenu(Player p) {
-        Inventory inv = Bukkit.createInventory(p, org.bukkit.event.inventory.InventoryType.ANVIL,
-                "PvP Bot - Skinnaam");
+        Inventory inv = Bukkit.createInventory(
+                p,
+                org.bukkit.event.inventory.InventoryType.ANVIL,
+                "PvP Bot - Skinnaam"
+        );
 
-        inv.setItem(0, item(Material.NAME_TAG, "§eMinecraft-naam",
-                "§7Typ de naam in de chat."));
+        inv.setItem(0, item(
+                Material.NAME_TAG,
+                "§eMinecraft-naam",
+                "§7Vul bovenaan een Minecraft-naam in."
+        ));
 
-        p.openInventory(inv);
         drafts.put(p.getUniqueId(), new Draft());
 
-        p.sendMessage("§6[PvPBot] §eTyp de Minecraft-spelernaam in de chat.");
-        p.sendMessage("§7Typ cancel om te stoppen.");
-    }
-
-    @EventHandler
-    public void onChat(AsyncPlayerChatEvent event) {
-        Player p = event.getPlayer();
-        Draft d = drafts.get(p.getUniqueId());
-
-        if (d == null || d.stage != Stage.SKIN) return;
-
-        event.setCancelled(true);
-        String name = event.getMessage().trim();
-
-        Bukkit.getScheduler().runTask(this, () -> {
-            if (name.equalsIgnoreCase("cancel")) {
-                drafts.remove(p.getUniqueId());
-                p.sendMessage("§cConfiguratie geannuleerd.");
-                return;
-            }
-
-            if (!name.matches("[A-Za-z0-9_]{3,16}")) {
-                p.sendMessage("§cOngeldige naam.");
-                return;
-            }
-
-            d.skin = name;
-            d.stage = Stage.DIFFICULTY;
-            openDifficultyMenu(p);
-        });
+        p.openInventory(inv);
+        p.sendMessage("§6[PvPBot] §eVul bovenaan een Minecraft-naam in.");
+        p.sendMessage("§7Klik daarna op het rechter naamkaartje.");
     }
 
     private void openDifficultyMenu(Player p) {
@@ -147,8 +123,11 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
         };
 
         for (int i = 0; i < 10; i++) {
-            inv.setItem(i + 8, item(colors[i], "§eLevel " + (i + 1),
-                    "§7Klik om deze moeilijkheid te kiezen."));
+            inv.setItem(i + 8, item(
+                    colors[i],
+                    "§eLevel " + (i + 1),
+                    "§7Klik om deze moeilijkheid te kiezen."
+            ));
         }
 
         p.openInventory(inv);
@@ -157,14 +136,23 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
     private void openKitMenu(Player p) {
         Inventory inv = Bukkit.createInventory(p, 27, "Kies jouw PvP-kit");
 
-        inv.setItem(11, item(Material.DIAMOND_CHESTPLATE,
-                "§bKit 1 - Diamond", "§7Diamond armor en zwaard"));
+        inv.setItem(11, item(
+                Material.DIAMOND_CHESTPLATE,
+                "§bKit 1 - Diamond",
+                "§7Diamond armor en zwaard"
+        ));
 
-        inv.setItem(13, item(Material.ENCHANTED_BOOK,
-                "§dKit 2 - Enchanted Diamond", "§7Enchanted armor, shield en pearls"));
+        inv.setItem(13, item(
+                Material.ENCHANTED_BOOK,
+                "§dKit 2 - Enchanted Diamond",
+                "§7Enchanted armor, shield en pearls"
+        ));
 
-        inv.setItem(15, item(Material.NETHERITE_CHESTPLATE,
-                "§5Kit 3 - Netherite", "§7Netherite, potions en cobwebs"));
+        inv.setItem(15, item(
+                Material.NETHERITE_CHESTPLATE,
+                "§5Kit 3 - Netherite",
+                "§7Netherite, potions en cobwebs"
+        ));
 
         p.openInventory(inv);
     }
@@ -177,22 +165,57 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
 
         if (!title.equals("PvP Difficulty")
                 && !title.equals("Kies jouw PvP-kit")
-                && !title.equals("PvP Bot - Skinnaam")) return;
+                && !title.equals("PvP Bot - Skinnaam")) {
+            return;
+        }
 
         e.setCancelled(true);
 
         if (e.getClickedInventory() == null
-                || e.getClickedInventory() != e.getView().getTopInventory()) return;
+                || e.getClickedInventory() != e.getView().getTopInventory()) {
+            return;
+        }
 
         Draft d = drafts.get(p.getUniqueId());
         if (d == null) return;
 
-        if (title.equals("PvP Difficulty") && e.getSlot() >= 8 && e.getSlot() <= 17) {
+        // Skinnaam bevestigen via het rechter aambeeldslot
+        if (title.equals("PvP Bot - Skinnaam")) {
+            if (e.getSlot() != 2) return;
+
+            if (!(e.getView().getTopInventory() instanceof AnvilInventory anvil)) {
+                return;
+            }
+
+            String name = anvil.getRenameText();
+
+            if (name == null || !name.matches("[A-Za-z0-9_]{3,16}")) {
+                p.sendMessage("§cOngeldige Minecraft-naam!");
+                return;
+            }
+
+            d.skin = name;
+            d.stage = Stage.DIFFICULTY;
+
+            p.sendMessage("§aSkinnaam gekozen: " + name);
+
+            p.closeInventory();
+            openDifficultyMenu(p);
+            return;
+        }
+
+        // Moeilijkheid kiezen
+        if (title.equals("PvP Difficulty")
+                && e.getSlot() >= 8 && e.getSlot() <= 17) {
+
             d.difficulty = e.getSlot() - 7;
             d.stage = Stage.KIT;
             openKitMenu(p);
+            return;
+        }
 
-        } else if (title.equals("Kies jouw PvP-kit")) {
+        // Kit kiezen
+        if (title.equals("Kies jouw PvP-kit")) {
             int slot = e.getSlot();
 
             if (slot == 11) d.kit = 1;
@@ -219,7 +242,9 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
 
         try {
             npc = CitizensAPI.getNPCRegistry().createNPC(
-                    EntityType.PLAYER, owner.getName() + "'s Bot");
+                    EntityType.PLAYER,
+                    owner.getName() + "'s Bot"
+            );
 
             npc.getOrAddTrait(SkinTrait.class).setSkinName(d.skin);
             npc.spawn(owner.getLocation().add(2, 0, 0));
@@ -258,7 +283,8 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
         inv.setBoots(new ItemStack(boots));
 
         ItemStack sword = new ItemStack(
-                kit == 3 ? Material.NETHERITE_SWORD : Material.DIAMOND_SWORD);
+                kit == 3 ? Material.NETHERITE_SWORD : Material.DIAMOND_SWORD
+        );
 
         if (kit >= 2) {
             sword.addEnchantment(Enchantment.SHARPNESS, kit == 3 ? 5 : 3);
@@ -277,20 +303,28 @@ public final class PvpBotCreator extends org.bukkit.plugin.java.JavaPlugin imple
             inv.addItem(new ItemStack(Material.SPLASH_POTION, 3));
 
             bot.addPotionEffect(new PotionEffect(
-                    PotionEffectType.SPEED, Integer.MAX_VALUE, 0));
+                    PotionEffectType.SPEED, Integer.MAX_VALUE, 0
+            ));
+
             bot.addPotionEffect(new PotionEffect(
-                    PotionEffectType.RESISTANCE, Integer.MAX_VALUE, 0));
+                    PotionEffectType.RESISTANCE, Integer.MAX_VALUE, 0
+            ));
         }
 
         if (kit >= 2) {
             ItemStack[] armorPieces = {
-                    inv.getHelmet(), inv.getChestplate(),
-                    inv.getLeggings(), inv.getBoots()
+                    inv.getHelmet(),
+                    inv.getChestplate(),
+                    inv.getLeggings(),
+                    inv.getBoots()
             };
 
             for (ItemStack piece : armorPieces) {
                 if (piece != null) {
-                    piece.addEnchantment(Enchantment.PROTECTION, kit == 3 ? 4 : 2);
+                    piece.addEnchantment(
+                            Enchantment.PROTECTION,
+                            kit == 3 ? 4 : 2
+                    );
                     piece.addEnchantment(Enchantment.UNBREAKING, 3);
                 }
             }
